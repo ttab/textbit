@@ -5,9 +5,6 @@ import { Slate, withReact } from 'slate-react'
 import { PendingDropsProvider } from '../lib/contexts/PendingDropsProvider'
 import { UploadMarker } from '../lib/components/UploadMarker'
 
-// Bypass DOM measurement / positioning — this suite tests rendering shape,
-// not layout math. `Editor.node` and `ReactEditor.toDOMNode` are mocked so
-// the marker gets a stable rect it can absolute-position from.
 vi.mock('slate-react', async () => {
   const actual = await vi.importActual<typeof import('slate-react')>('slate-react')
   return {
@@ -40,8 +37,6 @@ function content(): Descendant[] {
 }
 
 function Wrapper({ editor, children }: { editor: Editor, children: React.ReactNode }) {
-  // The marker locates its editable sibling by `role="textbox"` and reads
-  // its bounding rect. Provide a stub so positioning succeeds.
   return (
     <Slate editor={editor} initialValue={editor.children}>
       <PendingDropsProvider editor={editor}>
@@ -64,7 +59,6 @@ describe('UploadMarker', () => {
     const editor = makeEditor(content())
     const { container } = render(<Wrapper editor={editor}><UploadMarker /></Wrapper>)
 
-    // Only a hidden anchor sibling, no visible marker element.
     const markers = container.querySelectorAll('[data-source]')
     expect(markers).toHaveLength(0)
   })
@@ -121,7 +115,6 @@ describe('UploadMarker', () => {
 
     const marker = container.querySelector('.chip') as HTMLElement
     expect(marker).not.toBeNull()
-    // Custom style wins over the default (defaultStyle spreads first).
     expect(marker.style.opacity).toBe('0.5')
   })
 })

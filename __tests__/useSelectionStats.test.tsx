@@ -7,9 +7,6 @@ import { TextbitRoot } from '../lib/components/TextbitRoot'
 import { TextbitEditable } from '../lib/components/TextbitEditable/TextbitEditable'
 import { useSelectionStats } from '../lib/hooks/useSelectionStats'
 
-// A top-level text block, a block element with two text children (caption +
-// byline), and a third top-level text block. Mirrors the real article shape:
-// paragraphs around a captioned-image block.
 const content: Descendant[] = [
   {
     id: 'p1',
@@ -86,7 +83,6 @@ describe('useSelectionStats', () => {
   test('counts text, words, and chars-no-spaces inside a single text block', async () => {
     const { result } = renderBoth()
 
-    // Select all 15 chars of 'first paragraph' (2 words, 14 non-space chars).
     await act(async () => {
       Transforms.select(result.current.editor, {
         anchor: { path: [0, 0], offset: 0 },
@@ -98,9 +94,6 @@ describe('useSelectionStats', () => {
   })
 
   test('counts across a block element, including its caption and byline', async () => {
-    // Selection spans from the first paragraph through the caption and byline
-    // into the second paragraph. The issue says: count everything; don't
-    // special-case block children.
     const { result } = renderBoth()
 
     await act(async () => {
@@ -110,8 +103,6 @@ describe('useSelectionStats', () => {
       })
     })
 
-    // 'first paragraph' (15, 14 non-space) + 'hello caption' (13, 12) +
-    // 'by author' (9, 8) + 'second paragraph' (16, 15) = 53 / 49. 8 words.
     expect(result.current.stats).toEqual({ words: 8, characters: 53, charactersNoSpaces: 49 })
   })
 })

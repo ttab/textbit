@@ -8,10 +8,6 @@ import { TextbitRoot } from '../lib/components/TextbitRoot'
 import { TextbitEditable } from '../lib/components/TextbitEditable/TextbitEditable'
 import { emptyEditorContent } from './_fixtures'
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 function makeClipboard(text: string): DataTransfer {
   return {
     types: ['text/plain'],
@@ -39,10 +35,6 @@ function paragraphTexts(editor: Editor): string[] {
       : ''
   )
 }
-
-// ---------------------------------------------------------------------------
-// Paste without formatting (text/plain only) — stacked-newline collapsing
-// ---------------------------------------------------------------------------
 
 describe('withInsertHtml — text/plain-only paste (paste without formatting)', () => {
   test('stacked newlines between paragraphs collapse to a single paragraph break', () => {

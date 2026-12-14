@@ -1,5 +1,10 @@
-import { useReducer } from 'react'
-import { TextbitContext, type TextbitState, type PlaceholdersVisibility } from './TextbitContext'
+import { useCallback, useMemo, useState } from 'react'
+import {
+  TextbitContext,
+  type PlaceholdersVisibility,
+  type TextbitState,
+  type TextbitStats
+} from './TextbitContext'
 
 interface TextbitProps {
   children: React.ReactNode
@@ -14,20 +19,9 @@ interface TextbitProps {
   placeholders?: PlaceholdersVisibility
 }
 
-const reducer = (state: TextbitState, action: Partial<TextbitState>): TextbitState => {
-  const {
-    stats
-  } = action
-  const partialState: Partial<TextbitState> = {}
-
-  if (stats) {
-    partialState.stats = stats
-  }
-
-  return {
-    ...state,
-    ...partialState
-  }
+const emptyStats: TextbitStats = {
+  full: { words: 0, characters: 0 },
+  short: { words: 0, characters: 0 }
 }
 
 export function TextbitProvider({
@@ -42,7 +36,17 @@ export function TextbitProvider({
   placeholder,
   placeholders
 }: TextbitProps) {
-  const [value, dispatch] = useReducer(reducer, {
+  const [stats, setStats] = useState<TextbitStats>(emptyStats)
+
+  const dispatch = useCallback((action: Partial<TextbitState>) => {
+    if (action.stats) {
+      setStats(action.stats)
+    }
+  }, [])
+
+  // Not seeded into state, so a prop changed after mount, such as a late readOnly, reaches
+  // consumers.
+  const value = useMemo<TextbitState>(() => ({
     verbose: verbose ?? false,
     readOnly: readOnly ?? false,
     collaborative: collaborative ?? false,
@@ -52,15 +56,24 @@ export function TextbitProvider({
     spellcheckDebounce: spellcheckDebounce ?? 1250,
     placeholder: placeholder ?? '',
     placeholders: placeholders ?? 'none',
-    stats: {
-      full: { words: 0, characters: 0 },
-      short: { words: 0, characters: 0 }
-    },
-    dispatch: () => { }
-  })
+    stats,
+    dispatch
+  }), [
+    verbose,
+    readOnly,
+    collaborative,
+    dir,
+    lang,
+    debounce,
+    spellcheckDebounce,
+    placeholder,
+    placeholders,
+    stats,
+    dispatch
+  ])
 
   return (
-    <TextbitContext.Provider value={{ ...value, dispatch }}>
+    <TextbitContext.Provider value={value}>
       {children}
     </TextbitContext.Provider>
   )

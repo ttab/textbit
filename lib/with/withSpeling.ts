@@ -4,7 +4,14 @@ import { Editor, Node, Element } from 'slate'
 
 export type OnSpellcheckCallback = (texts: { text: string, lang: string }[]) => Promise<Omit<SpellingError, 'id'>[][]>
 
-export function withSpeling(editor: Editor, onSpellcheck: OnSpellcheckCallback, debounceTimeout: number = 6125): Editor {
+const TEXT_CHANGES = new Set(['insert_text', 'remove_text', 'split_node', 'merge_node'])
+
+// Read on every check, so an editor built read-only starts checking once it is writable.
+export function withSpeling(
+  editor: Editor,
+  getOnSpellcheck: () => OnSpellcheckCallback | undefined,
+  debounceTimeout: number = 6125
+): Editor {
   const { onChange } = editor
   let onSpellcheckCompleteCB: ((lookupTable: SpellcheckLookupTable, updatedNodes: string[]) => void) | null = null
 
@@ -17,11 +24,16 @@ export function withSpeling(editor: Editor, onSpellcheck: OnSpellcheckCallback, 
    * Debounced spellcheck, during typing
    */
   editor.spellcheck = debounce(async () => {
+    const onSpellcheck = getOnSpellcheck()
     if (!onSpellcheck) {
       return
     }
 
     const [checkPerformed, updatedNodes, newLookupTable] = await updateSpellcheck(editor, onSpellcheck, editor.spellingLookupTable)
+    // Turned read-only while the check was out; turning writable checks again.
+    if (!getOnSpellcheck()) {
+      return
+    }
     if (checkPerformed && updatedNodes.length > 0) {
       editor.spellingLookupTable = newLookupTable
       onSpellcheckCompleteCB?.(newLookupTable, updatedNodes)
@@ -32,18 +44,11 @@ export function withSpeling(editor: Editor, onSpellcheck: OnSpellcheckCallback, 
     // Call the original onChange first
     onChange(options)
 
-    const operations = editor.operations.filter(
-      (op) => ['insert_text', 'remove_text', 'split_node', 'merge_node'].includes(op.type)
-    )
-
-    if (!operations.length) {
-      // Change was not meaningful and must not trigger a spellcheck
+    if (!getOnSpellcheck() || !editor.operations.some((op) => TEXT_CHANGES.has(op.type))) {
       return
     }
 
-    if (editor.spellcheck) {
-      editor.spellcheck()
-    }
+    editor.spellcheck()
   }
 
   return editor

@@ -115,6 +115,9 @@ export function PendingDropsProvider({ editor: editorProp, children }: {
     }
   }, [])
 
+  // Read on every render: a rebound editor keeps its identity and changes its awareness.
+  const awareness = CursorEditor.isCursorEditor(activeEditor) ? activeEditor.awareness : null
+
   // ---- Awareness broadcast: local → peers ----------------------------------
   //
   // Whenever our local entries change, serialise them as WirePendingDrop
@@ -122,8 +125,7 @@ export function PendingDropsProvider({ editor: editorProp, children }: {
   // broadcasts to every connected peer. Skipped entirely when the editor
   // isn't a CursorEditor (non-collaborative mode).
   useEffect(() => {
-    if (!CursorEditor.isCursorEditor(activeEditor)) return
-    const awareness = activeEditor.awareness
+    if (!awareness || !CursorEditor.isCursorEditor(activeEditor)) return
     const sharedRoot = activeEditor.sharedRoot
 
     const outgoing: WirePendingDrop[] = []
@@ -147,17 +149,16 @@ export function PendingDropsProvider({ editor: editorProp, children }: {
     // `null` (rather than []) leaves the field cleared when we have nothing to
     // broadcast, keeping the awareness footprint minimal.
     awareness.setLocalStateField('pendingDrops', outgoing.length ? outgoing : null)
-  }, [activeEditor, entries])
+  }, [activeEditor, awareness, entries])
 
   // Clear our field on Provider unmount so peers see it vanish immediately —
   // otherwise the state hangs around until the underlying awareness times out.
   useEffect(() => {
-    if (!CursorEditor.isCursorEditor(activeEditor)) return
-    const awareness = activeEditor.awareness
+    if (!awareness) return
     return () => {
       awareness.setLocalStateField('pendingDrops', null)
     }
-  }, [activeEditor])
+  }, [awareness])
 
   // ---- Awareness subscribe: peers → local ---------------------------------
   //
@@ -168,8 +169,7 @@ export function PendingDropsProvider({ editor: editorProp, children }: {
   // moved.
   const [peerEntries, setPeerEntries] = useState<PeerEntry[]>([])
   useEffect(() => {
-    if (!CursorEditor.isCursorEditor(activeEditor)) return
-    const awareness = activeEditor.awareness
+    if (!awareness) return
     const localClientId = awareness.clientID
 
     // Client id → JSON-encoded `pendingDrops` field last observed.
@@ -222,7 +222,7 @@ export function PendingDropsProvider({ editor: editorProp, children }: {
     return () => {
       awareness.off('change', onChange)
     }
-  }, [activeEditor])
+  }, [awareness])
 
   // Cache for decoded RelativePosition objects, keyed by the raw bytes joined
   // as a string. Decoding is pure per bytes-key, so this saves work across

@@ -9,8 +9,6 @@ import { handleOnKeyDown } from '../lib/components/TextbitEditable/handleOnKeyDo
 import type { AdjacentBlockState } from '../lib/contexts/AdjacentBlockContext'
 import { adjacentBlockContent, consecutiveBlocksContent } from './_fixtures'
 
-// Helpers
-
 function makeEvent(key: string) {
   return {
     key,
@@ -35,12 +33,9 @@ function makeEditor() {
   return editor
 }
 
-// Arrow keys: entering a non-text block
-
 describe('Arrow keys — entering a non-text block', () => {
   test('ArrowRight at end of text block sets direction=before on the next non-text block', () => {
     const editor = makeEditor()
-    // Place cursor at the end of 'text-before-block' ("Before" = 6 chars)
     editor.selection = {
       anchor: { path: [0, 0], offset: 6 },
       focus: { path: [0, 0], offset: 6 }
@@ -59,7 +54,6 @@ describe('Arrow keys — entering a non-text block', () => {
 
   test('ArrowLeft at start of text block sets direction=after on the preceding non-text block', () => {
     const editor = makeEditor()
-    // Place cursor at the start of 'text-after-block'
     editor.selection = {
       anchor: { path: [2, 0], offset: 0 },
       focus: { path: [2, 0], offset: 0 }
@@ -77,12 +71,9 @@ describe('Arrow keys — entering a non-text block', () => {
   })
 })
 
-// Arrow keys: exiting a non-text block
-
 describe('Arrow keys — exiting a non-text block', () => {
   test('ArrowRight at end of non-text block sets direction=after on itself', () => {
     const editor = makeEditor()
-    // Place cursor at the end of block content ("Block content" = 13 chars)
     editor.selection = {
       anchor: { path: [1, 0, 0], offset: 13 },
       focus: { path: [1, 0, 0], offset: 13 }
@@ -101,7 +92,6 @@ describe('Arrow keys — exiting a non-text block', () => {
 
   test('ArrowLeft at start of non-text block sets direction=before on itself', () => {
     const editor = makeEditor()
-    // Place cursor at the start of block content
     editor.selection = {
       anchor: { path: [1, 0, 0], offset: 0 },
       focus: { path: [1, 0, 0], offset: 0 }
@@ -119,8 +109,6 @@ describe('Arrow keys — exiting a non-text block', () => {
   })
 })
 
-// Enter
-
 describe('Enter with adjacent block state', () => {
   test('Enter with direction=before inserts a text node before the non-text block', () => {
     const editor = makeEditor()
@@ -130,7 +118,6 @@ describe('Enter with adjacent block state', () => {
     handleOnKeyDown(editor, [], makeEvent('Enter'), adjacentBlock, setAdjacentBlock, null, vi.fn())
 
     expect(editor.children).toHaveLength(4)
-    // New text node pushed in at index 1; non-text block moves to index 2
     expect(editor.children[1]).toMatchObject({ type: 'core/text', class: 'text' })
     expect(editor.children[2]).toMatchObject({ id: 'non-text-block' })
     expect(setAdjacentBlock).toHaveBeenCalledWith(null)
@@ -144,21 +131,16 @@ describe('Enter with adjacent block state', () => {
     handleOnKeyDown(editor, [], makeEvent('Enter'), adjacentBlock, setAdjacentBlock, null, vi.fn())
 
     expect(editor.children).toHaveLength(4)
-    // Non-text block stays at index 1; new text node at index 2
     expect(editor.children[1]).toMatchObject({ id: 'non-text-block' })
     expect(editor.children[2]).toMatchObject({ type: 'core/text', class: 'text' })
-    // Original 'text-after-block' shifts to index 3
     expect(editor.children[3]).toMatchObject({ id: 'text-after-block' })
     expect(setAdjacentBlock).toHaveBeenCalledWith(null)
   })
 })
 
-// Backspace / Delete
-
 describe('Backspace/Delete with adjacent block state', () => {
   test('Backspace with direction=after deletes the non-text block', () => {
     const editor = makeEditor()
-    // Cursor somewhere with a collapsed selection
     Transforms.select(editor, Editor.end(editor, [0]))
 
     const adjacentBlock: AdjacentBlockState = { blockId: 'non-text-block', direction: 'after' }
@@ -190,8 +172,6 @@ describe('Backspace/Delete with adjacent block state', () => {
   })
 })
 
-// Deletion with consecutive non-text blocks (void + text children)
-
 function makeConsecutiveBlocksWrapper() {
   return function Wrapper({ children }: PropsWithChildren) {
     return (
@@ -211,8 +191,6 @@ function makeConsecutiveBlocksEditor() {
 
 describe('Delete with direction=before on consecutive blocks', () => {
   test('removes the target block and preserves adjacent state on next non-text block', () => {
-    // [para-before, block-1, block-2, para-after]
-    // Caret 'before' block-1, delete → removes block-1, block-2 shifts to index 1
     const editor = makeConsecutiveBlocksEditor()
     Transforms.select(editor, Editor.start(editor, [1]))
 
@@ -225,7 +203,6 @@ describe('Delete with direction=before on consecutive blocks', () => {
     expect(event.preventDefault).toHaveBeenCalled()
     expect(editor.children).toHaveLength(3)
     expect(editor.children.every(c => c.id !== 'block-1')).toBe(true)
-    // block-2 shifted to index 1 → adjacent state preserved
     expect(setAdjacentBlock).toHaveBeenCalledWith({
       blockId: 'block-2',
       direction: 'before'
@@ -233,8 +210,6 @@ describe('Delete with direction=before on consecutive blocks', () => {
   })
 
   test('removes the target block and clears adjacent state when next block is text', () => {
-    // [para-before, block-1, block-2, para-after]
-    // Caret 'before' block-2, delete → removes block-2, para-after shifts to index 2
     const editor = makeConsecutiveBlocksEditor()
     Transforms.select(editor, Editor.start(editor, [2]))
 
@@ -247,18 +222,14 @@ describe('Delete with direction=before on consecutive blocks', () => {
     expect(event.preventDefault).toHaveBeenCalled()
     expect(editor.children).toHaveLength(3)
     expect(editor.children.every(c => c.id !== 'block-2')).toBe(true)
-    // para-after is now at index 2, which is a text block → clear adjacent state
     expect(setAdjacentBlock).toHaveBeenCalledWith(null)
   })
 
   test('removes last block and lands on preceding non-text block with after direction', () => {
-    // [para-before, block-1, block-2, para-after]
-    // Remove para-after first to set up [para-before, block-1, block-2]
     const editor = makeConsecutiveBlocksEditor()
     Transforms.removeNodes(editor, { at: [3] })
     expect(editor.children).toHaveLength(3)
 
-    // Caret 'before' block-2 (last element), delete → removes it
     Transforms.select(editor, Editor.start(editor, [2]))
     const adjacentBlock: AdjacentBlockState = { blockId: 'block-2', direction: 'before' }
     const setAdjacentBlock = vi.fn()
@@ -269,7 +240,6 @@ describe('Delete with direction=before on consecutive blocks', () => {
     expect(event.preventDefault).toHaveBeenCalled()
     expect(editor.children).toHaveLength(2)
     expect(editor.children.every(c => c.id !== 'block-2')).toBe(true)
-    // block-1 is now the last element → adjacent state with 'after' direction
     expect(setAdjacentBlock).toHaveBeenCalledWith({
       blockId: 'block-1',
       direction: 'after'
@@ -279,8 +249,6 @@ describe('Delete with direction=before on consecutive blocks', () => {
 
 describe('Backspace with direction=before on consecutive blocks', () => {
   test('removes the non-text block behind and preserves adjacent state on the target', () => {
-    // [para-before, block-1, block-2, para-after]
-    // Caret 'before' block-2, backspace → removes block-1
     const editor = makeConsecutiveBlocksEditor()
     Transforms.select(editor, Editor.start(editor, [2]))
 
@@ -293,15 +261,12 @@ describe('Backspace with direction=before on consecutive blocks', () => {
     expect(event.preventDefault).toHaveBeenCalled()
     expect(editor.children).toHaveLength(3)
     expect(editor.children.every(c => c.id !== 'block-1')).toBe(true)
-    // block-2 shifted to index 1, still non-text → adjacent state preserved
     expect(setAdjacentBlock).toHaveBeenCalledWith({
       blockId: 'block-2',
       direction: 'before'
     })
   })
 })
-
-// Modifier keys
 
 describe('Modifier keys do not clear adjacent state', () => {
   test.each(['Meta', 'Control', 'Alt', 'Shift', 'CapsLock'])(

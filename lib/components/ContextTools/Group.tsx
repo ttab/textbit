@@ -6,6 +6,8 @@ import React, {
 import { useSlateSelection, useSlateStatic } from 'slate-react'
 import { Editor, Range } from 'slate'
 import type { PluginRegistryAction } from '../../contexts/PluginRegistry/lib/types'
+import { usePluginRegistry } from '../../hooks/usePluginRegistry'
+import { inlinesAllowed, selectionHoldsInline } from '../../utils/inlinesAllowed'
 
 export function Group({ children, className }: {
   children: React.ReactNode
@@ -13,6 +15,7 @@ export function Group({ children, className }: {
 }) {
   const editor = useSlateStatic()
   const selection = useSlateSelection()
+  const { components } = usePluginRegistry()
   const leafEntry = Editor.nodes(editor, {
     mode: 'lowest'
   }).next().value || undefined
@@ -22,18 +25,21 @@ export function Group({ children, className }: {
       return children
     }
 
-    return Children.toArray(children).filter((child) => {
-      if (!Range.isCollapsed(selection)) {
-        return true
-      }
+    const refusesInlines = !inlinesAllowed(editor, components)
 
-      if (!React.isValidElement(child)) {
+    return Children.toArray(children).filter((child) => {
+      const action = React.isValidElement(child)
+        ? (child.props as { action?: PluginRegistryAction }).action
+        : undefined
+      const isInline = action?.plugin.class === 'inline'
+
+      if (isInline && refusesInlines && !selectionHoldsInline(editor, action.plugin.name)) {
         return false
       }
 
-      return (child.props as Record<string, PluginRegistryAction>)?.action?.plugin?.class === 'inline'
+      return !Range.isCollapsed(selection) || isInline
     })
-  }, [leafEntry, selection])
+  }, [editor, components, leafEntry, selection])
 
   const filteredChildren = filter(children)
   const hasChildren = Children.count(filteredChildren) > 0

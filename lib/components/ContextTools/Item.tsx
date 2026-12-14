@@ -5,6 +5,8 @@ import { Editor } from 'slate'
 import { TextbitElement } from '../../utils/textbit-element'
 import { hasMark } from '../../utils/hasMark'
 import { toggleLeaf } from '../../utils/toggleLeaf'
+import { inlinesAllowed } from '../../utils/inlinesAllowed'
+import { usePluginRegistry } from '../../hooks/usePluginRegistry'
 
 //
 // FIXME: This does not update selection on click (i.e links)
@@ -17,6 +19,7 @@ export function Item({ action, className, children }: {
 }) {
   const editor = useSlateStatic()
   const selection = useSlateSelection()
+  const { components } = usePluginRegistry()
 
   const isActive = hasMark(editor, action.plugin.name)
   const leafEntry = Editor.nodes(editor, {
@@ -27,6 +30,11 @@ export function Item({ action, className, children }: {
     match: (n) => TextbitElement.isElement(n) && n.class === 'inline' && n.type === action.plugin.name,
     at: selection ?? undefined
   }))
+
+  if (action.plugin.class === 'inline' && !inlineNodes.length
+    && !inlinesAllowed(editor, components)) {
+    return
+  }
 
   // Multiple inline nodes can't be handled simultaneously, marked as disabled
   const Tool = (!Array.isArray(action.tool))

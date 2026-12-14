@@ -9,10 +9,6 @@ import { TextbitEditable } from '../lib/components/TextbitEditable/TextbitEditab
 import type { PluginDefinition, ComponentProps } from '../lib/types'
 import { consecutiveBlocksContent } from './_fixtures'
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 function makeEditor(
   content: Descendant[] = consecutiveBlocksContent,
   plugins?: PluginDefinition[]
@@ -52,21 +48,14 @@ function imageBlock(id: string, caption: string): Descendant {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Insert block fragment into middle of top-level text paragraph
-// ---------------------------------------------------------------------------
-
 describe('withInsertFragment — block into text paragraph', () => {
   test('splits paragraph and inserts block between halves', () => {
     const editor = makeEditor()
-    // consecutiveBlocksContent: [para-before, block-1, block-2, para-after]
-    // Place cursor in the middle of para-before "Bef|ore"
     Transforms.select(editor, { anchor: { path: [0, 0], offset: 3 }, focus: { path: [0, 0], offset: 3 } })
 
     const fragment = [imageBlock('pasted-img', 'Pasted caption')]
     editor.insertFragment(fragment)
 
-    // Expected: ["Bef", pasted-img, "ore", block-1, block-2, para-after]
     expect(editor.children).toHaveLength(6)
 
     const first = editor.children[0] as Element
@@ -90,7 +79,6 @@ describe('withInsertFragment — block into text paragraph', () => {
 
     editor.insertFragment([imageBlock('pasted', 'Caption')])
 
-    // Expected: [pasted, para-before, block-1, block-2, para-after]
     expect(editor.children).toHaveLength(5)
     expect((editor.children[0] as Element).type).toBe('core/image')
     expect((editor.children[1] as Element).class).toBe('text')
@@ -103,7 +91,6 @@ describe('withInsertFragment — block into text paragraph', () => {
 
     editor.insertFragment([imageBlock('pasted', 'Caption')])
 
-    // Expected: [para-before, pasted, block-1, block-2, para-after]
     expect(editor.children).toHaveLength(5)
     expect((editor.children[0] as Element).class).toBe('text')
     expect((editor.children[0] as Element).children).toMatchObject([{ text: 'Before' }])
@@ -132,7 +119,6 @@ describe('withInsertFragment — block into text paragraph', () => {
 
     editor.insertFragment([imageBlock('pasted', 'Pasted caption')])
 
-    // Last inserted node is at index 1; its last text child has "Pasted caption" (length 14)
     expect(editor.selection).toEqual({
       anchor: { path: [1, 1, 0], offset: 14 },
       focus: { path: [1, 1, 0], offset: 14 }
@@ -148,7 +134,6 @@ describe('withInsertFragment — block into text paragraph', () => {
       imageBlock('img-2', 'Second')
     ])
 
-    // Expected: ["Bef", img-1, img-2, "ore", block-1, block-2, para-after]
     expect(editor.children).toHaveLength(7)
     expect((editor.children[0] as Element).children).toMatchObject([{ text: 'Bef' }])
     expect((editor.children[1] as Element).type).toBe('core/image')
@@ -158,7 +143,6 @@ describe('withInsertFragment — block into text paragraph', () => {
 
   test('handles non-collapsed selection within the paragraph', () => {
     const editor = makeEditor()
-    // Select "efo" in "Before" (offset 1 to 4)
     Transforms.select(editor, {
       anchor: { path: [0, 0], offset: 1 },
       focus: { path: [0, 0], offset: 4 }
@@ -166,7 +150,6 @@ describe('withInsertFragment — block into text paragraph', () => {
 
     editor.insertFragment([imageBlock('pasted', 'Caption')])
 
-    // "B" + pasted-img + "re" (selected "efo" was deleted, then split at cursor)
     expect(editor.children).toHaveLength(6)
     expect((editor.children[0] as Element).children).toMatchObject([{ text: 'B' }])
     expect((editor.children[1] as Element).type).toBe('core/image')
@@ -174,20 +157,11 @@ describe('withInsertFragment — block into text paragraph', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Wrapped-text fragments (partial text selected from inside a nested block)
-// should not be split-and-inserted as a malformed sibling block. Slate's
-// default unwraps the block ancestors and merges the text leaves.
-// ---------------------------------------------------------------------------
-
 describe('withInsertFragment — wrapped text fragment', () => {
   test('partial caption text pasted into paragraph inserts as text only', () => {
     const editor = makeEditor()
     Transforms.select(editor, { anchor: { path: [0, 0], offset: 3 }, focus: { path: [0, 0], offset: 3 } })
 
-    // Shape produced by Editor.fragment for a partial selection inside a
-    // caption: figure block with only the caption child, caption has a
-    // single text leaf.
     const fragment: Descendant[] = [{
       type: 'core/image',
       id: 'wrapped',
@@ -203,7 +177,6 @@ describe('withInsertFragment — wrapped text fragment', () => {
 
     editor.insertFragment(fragment)
 
-    // Top-level count unchanged — text was merged into the paragraph.
     expect(editor.children).toHaveLength(4)
     expect((editor.children[0] as Element).class).toBe('text')
     expect((editor.children[0] as Element).children).toMatchObject([{ text: 'Befpartialore' }])
@@ -245,8 +218,6 @@ describe('withInsertFragment — wrapped text fragment', () => {
     const editor = makeEditor()
     Transforms.select(editor, { anchor: { path: [0, 0], offset: 3 }, focus: { path: [0, 0], offset: 3 } })
 
-    // Shape produced by Editor.fragment for a partial selection inside a
-    // table cell: table → row → cell → {text}.
     const fragment: Descendant[] = [{
       type: 'core/table',
       id: 'wrapped-table',
@@ -272,8 +243,6 @@ describe('withInsertFragment — wrapped text fragment', () => {
   })
 
   test('full block (with void) still uses split-and-insert path', () => {
-    // Sanity check: a genuine block fragment (figure with image void + caption)
-    // must continue to be inserted as a top-level sibling block, not flattened.
     const editor = makeEditor()
     Transforms.select(editor, { anchor: { path: [0, 0], offset: 3 }, focus: { path: [0, 0], offset: 3 } })
 
@@ -303,7 +272,6 @@ describe('withInsertFragment — wrapped text fragment', () => {
 
     editor.insertFragment(fragment)
 
-    // "Bef" + "partial" => cursor at offset 10 within the paragraph's single leaf.
     expect(editor.selection).toEqual({
       anchor: { path: [0, 0], offset: 10 },
       focus: { path: [0, 0], offset: 10 }
@@ -312,7 +280,6 @@ describe('withInsertFragment — wrapped text fragment', () => {
 
   test('wrapped text replaces non-collapsed selection within paragraph', () => {
     const editor = makeEditor()
-    // Select "efo" inside "Before" (offsets 1..4)
     Transforms.select(editor, {
       anchor: { path: [0, 0], offset: 1 },
       focus: { path: [0, 0], offset: 4 }
@@ -333,7 +300,6 @@ describe('withInsertFragment — wrapped text fragment', () => {
 
     editor.insertFragment(fragment)
 
-    // "B" + "XYZ" + "re" — selection deleted then leaves inserted.
     expect(editor.children).toHaveLength(4)
     expect((editor.children[0] as Element).children).toMatchObject([{ text: 'BXYZre' }])
     expect(editor.selection).toEqual({
@@ -343,10 +309,6 @@ describe('withInsertFragment — wrapped text fragment', () => {
   })
 
   test('non-void branching wrapper does not match — falls through to split-and-insert', () => {
-    // A factbox-shaped fragment: block root with two text-class children
-    // (title + body). No void anywhere, but the root has > 1 child so the
-    // wrapped-text chain detector must reject and let the split-and-insert
-    // path run.
     const editor = makeEditor()
     Transforms.select(editor, { anchor: { path: [0, 0], offset: 3 }, focus: { path: [0, 0], offset: 3 } })
 
@@ -374,7 +336,6 @@ describe('withInsertFragment — wrapped text fragment', () => {
 
     editor.insertFragment(fragment)
 
-    // Inserted as a top-level sibling block — not flattened.
     expect(editor.children).toHaveLength(6)
     const inserted = editor.children[1] as Element
     expect(inserted.type).toBe('core/factbox')
@@ -382,13 +343,6 @@ describe('withInsertFragment — wrapped text fragment', () => {
     expect(inserted.children).toHaveLength(2)
   })
 })
-
-// ---------------------------------------------------------------------------
-// Wrapped-text fragment pasted into a child text element (caption-to-caption).
-// The wrapped-text early-out must fire before the child-text flatten path so
-// that the leaves merge into the target caption — preserving the wrapping
-// figure's structure on neither side.
-// ---------------------------------------------------------------------------
 
 const imageWithCaptionPlugin: PluginDefinition = {
   class: 'block',
@@ -448,7 +402,6 @@ describe('withInsertFragment — wrapped text pasted into caption', () => {
 
   test('merges wrapped text into the target caption (does not split the figure)', () => {
     const editor = makeEditor(captionContent(), [imageWithCaptionPlugin])
-    // Cursor inside the caption text leaf at "Cap|tion" (offset 3).
     Transforms.select(editor, {
       anchor: { path: [1, 1, 0], offset: 3 },
       focus: { path: [1, 1, 0], offset: 3 }
@@ -469,7 +422,6 @@ describe('withInsertFragment — wrapped text pasted into caption', () => {
 
     editor.insertFragment(fragment)
 
-    // Top-level still has [paragraph, image] — no extra block was inserted.
     expect(editor.children).toHaveLength(2)
     const image = editor.children[1] as Element
     expect(image.type).toBe('core/image')
@@ -480,10 +432,6 @@ describe('withInsertFragment — wrapped text pasted into caption', () => {
     expect(caption.children).toMatchObject([{ text: 'CapXYZtion' }])
   })
 })
-
-// ---------------------------------------------------------------------------
-// Ensure existing text-only fragment behavior is preserved
-// ---------------------------------------------------------------------------
 
 describe('withInsertFragment — text-only fragment passthrough', () => {
   test('text fragment pasted into text paragraph uses default behavior', () => {
@@ -500,7 +448,6 @@ describe('withInsertFragment — text-only fragment passthrough', () => {
 
     editor.insertFragment(textFragment)
 
-    // Text should be merged into the paragraph, not split
     expect((editor.children[0] as Element).class).toBe('text')
   })
 })

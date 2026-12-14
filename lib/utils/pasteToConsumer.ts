@@ -22,7 +22,7 @@ export function pasteToConsumers(editor: Editor, consumers: Consumers, input: Re
         } else if (typeof result?.data === 'string' && output === 'text/plain') {
           resolve(result?.data) // It is transformed to text, handle it further
         } else {
-          console.warn(`Unexpected output from consumer when handling paste`, result)
+          console.warn('Unexpected output from consumer when handling paste', result?.type)
           resolve()
         }
       })

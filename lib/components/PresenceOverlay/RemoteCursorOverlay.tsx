@@ -16,7 +16,9 @@ interface CursorData {
 type CaretProps = Pick<CursorOverlayData<CursorData>, 'caretPosition' | 'data'>
 
 
-export function RemoteCursorOverlay({ children }: PropsWithChildren): React.ReactElement {
+export function RemoteCursorOverlay({ children, showCursors }: PropsWithChildren<{
+  showCursors: boolean
+}>): React.ReactElement {
   const containerRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>
   const [cursors] = useRemoteCursorOverlayPositions<CursorData>({ containerRef })
 
@@ -28,7 +30,7 @@ export function RemoteCursorOverlay({ children }: PropsWithChildren): React.Reac
   return (
     <div style={overlayStyle} className='textbit-y-overlay' ref={containerRef}>
       {children}
-      {cursors.map((cursor) => (
+      {showCursors && cursors.map((cursor) => (
         <RemoteSelection key={cursor.clientId} {...cursor} />
       ))}
     </div>

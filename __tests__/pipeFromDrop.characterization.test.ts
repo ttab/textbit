@@ -4,14 +4,8 @@ import { withHistory } from 'slate-history'
 import { pipeFromDrop } from '../lib/utils/pipes'
 import type { PluginDefinition, Resource } from '../lib/types'
 
-// Characterization tests: pin the document-level contract of a drop pipe so the
-// upcoming ephemeral-state rewrite is provably behaviour-preserving. They assert
-// only on editor.children (never on the transient placeholder), so they hold for
-// both the current loader-node implementation and the ephemeral one.
-
 const DROP_TYPE = 'application/x-test'
 
-// The consume() behaviour is swapped per test.
 let consumeImpl: (input: Resource | Resource[]) => Promise<Resource | undefined>
 
 const resultNode: Element = {
@@ -62,8 +56,6 @@ function dropEvent(type: string, data: string): React.DragEvent {
   } as unknown as React.DragEvent
 }
 
-// A drop carrying several dataTransfer entries, as a real in-page drag does:
-// the payload plus whatever the browser adds for itself.
 function multiDropEvent(entries: { type: string, data: string }[]): React.DragEvent {
   return {
     preventDefault: vi.fn(),
@@ -76,8 +68,6 @@ function multiDropEvent(entries: { type: string, data: string }[]): React.DragEv
   } as unknown as React.DragEvent
 }
 
-// The pipe fires consume() without awaiting; flush enough microtasks for the
-// (synchronously-resolving) mock to settle and the follow-up inserts to run.
 const flush = async () => {
   for (let i = 0; i < 5; i++) {
     await Promise.resolve()
@@ -143,10 +133,7 @@ describe('pipeFromDrop — document contract (characterization)', () => {
 })
 
 describe('pipeFromDrop - browser internal drag types', () => {
-  test('a drag carrying the browser own entry inserts without warning', async () => {
-    // Chromium attaches chromium/x-drag-id to any drag started in the page, so
-    // an image dropped from the image search used to insert correctly and warn
-    // about the entry alongside it.
+  test('a drag carrying the chromium/x-drag-id entry inserts without warning', async () => {
     consumeImpl = () => Promise.resolve({ source: 'drop', type: 'test/result', data: resultNode })
     const editor = makeEditor()
 
@@ -161,7 +148,6 @@ describe('pipeFromDrop - browser internal drag types', () => {
   })
 
   test('a real type nothing consumes still warns', async () => {
-    // The message earns its place when a user drops something unhandled.
     const editor = makeEditor()
 
     pipeFromDrop(editor, [testConsumerPlugin], dropEvent('application/pdf', 'payload'), 1)

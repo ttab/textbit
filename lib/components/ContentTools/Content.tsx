@@ -59,7 +59,9 @@ function Popover({ children, className }: {
       top = Math.max(gap, window.innerHeight - popoverRect.height - gap)
     }
 
-    el.style.transform = `translate(${left}px, ${top}px)`
+    // A transformed ancestor (a centred dialog) anchors fixed to itself, not the viewport.
+    // Untranslated, the popover sits at that anchor's origin.
+    el.style.transform = `translate(${left - popoverRect.left}px, ${top - popoverRect.top}px)`
   }, [triggerRef])
 
   return (

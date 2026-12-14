@@ -32,7 +32,6 @@ function makeEditor(plugins: PluginDefinition[]): Editor {
   }
   const { result: { current: editor } } = renderHook(() => useSlateStatic(), { wrapper: Wrapper })
   vi.spyOn(editor, 'onChange').mockImplementation(() => { })
-  // Collapsed caret between 'a' and 'b'.
   editor.selection = {
     anchor: { path: [0, 0], offset: 1 },
     focus: { path: [0, 0], offset: 1 }

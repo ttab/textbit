@@ -6,7 +6,7 @@ import {
 } from 'react'
 import { SelectionBoundsCallback, SelectionBoundsContext, type SelectionBounds, } from './SelectionBoundsContext'
 import { ReactEditor, useSlateStatic } from 'slate-react'
-import { Editor, Element } from 'slate'
+import { Editor, Element, type NodeEntry } from 'slate'
 
 export function SelectionBoundsProvider({ children }: PropsWithChildren) {
   const boundsRef = useRef<SelectionBounds | undefined>(undefined)
@@ -40,6 +40,7 @@ export function SelectionBoundsProvider({ children }: PropsWithChildren) {
 
     // Get box dimensions from Slate element
     let box: DOMRect | undefined = undefined
+    let block: NodeEntry | undefined
 
     if (editor && ReactEditor.isFocused(editor) && editor.selection) {
       try {
@@ -50,13 +51,16 @@ export function SelectionBoundsProvider({ children }: PropsWithChildren) {
         })
 
         if (match) {
-          const [node] = match
-          const domNode = ReactEditor.toDOMNode(editor, node)
-          box = domNode.getBoundingClientRect()
+          block = match
+          box = ReactEditor.toDOMNode(editor, match[0]).getBoundingClientRect()
         }
-      } catch (error) {
-        // If Slate operations fail, fall back to undefined
-        console.warn('Failed to get Slate element bounds:', error)
+      } catch {
+        // Slate's error prints the whole node, text included, so only name the block.
+        const [node, path] = block ?? []
+        console.warn('Failed to get Slate element bounds', {
+          id: Element.isElement(node) ? node.id : undefined,
+          path
+        })
       }
     }
 

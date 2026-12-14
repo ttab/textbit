@@ -26,7 +26,7 @@ export function withSelectionGuard<T extends Editor>(editor: T): T {
     if (!isPathReachable(editor, sel.anchor.path) || !isPathReachable(editor, sel.focus.path)) {
       console.warn(
         '[textbit] Cleared stale selection that pointed outside the document.',
-        { selection: sel, op }
+        { selection: sel, op: op.type }
       )
       // Routed through apply so history and yjs see it like any other selection change.
       Transforms.deselect(editor)

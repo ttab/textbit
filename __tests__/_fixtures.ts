@@ -265,22 +265,3 @@ export const consecutiveBlocksContent: Descendant[] = [
     children: [{ text: 'After' }]
   }
 ]
-
-/**
- * Content with formatting (bold, italic, etc.)
- */
-export const formattedTextContent: Descendant[] = [
-  {
-    type: 'core/text',
-    class: 'text',
-    id: 'formatted-1',
-    properties: {},
-    children: [
-      { text: 'This is ' },
-      { text: 'bold', bold: true },
-      { text: ' and this is ' },
-      { text: 'italic', italic: true },
-      { text: ' text.' }
-    ]
-  }
-]

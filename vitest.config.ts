@@ -9,6 +9,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './__tests__/_vitest.setup.ts',
     css: true,
+    taskTitleValueFormatTruncate: 0,
   },
   resolve: {
     alias: {

@@ -1,6 +1,7 @@
 import type { PropsWithChildren, ReactNode } from 'react'
 import type { RenderElementProps } from 'slate-react'
 import { type NodeEntry, Node, Editor, Element } from 'slate'
+import type { TextbitElement } from './slate'
 
 /**
  * @type
@@ -91,7 +92,7 @@ export type ToolComponent<Props = ToolComponentProps> = React.ComponentType<Prop
  * Defines a generic api function.
  * @todo There must be a better way to expose functionality like this.
  */
-export type ActionHandlerAPI = {
+type ActionHandlerAPI = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: (...args: any[]) => any
 }
@@ -123,7 +124,11 @@ export interface Action {
   title?: string
   description?: string
   hotkey?: string
-  tool?: ToolComponent | [ToolComponent, ToolComponent]
+  /**
+   * The toolbar's tool, or a pair: the icon for a selection, and the editor of the inline the
+   * caret is in. A null icon makes an inline that only shows its editor.
+   */
+  tool?: ToolComponent | [ToolComponent | null, ToolComponent]
   handler: ActionHandler
   visibility?: (element: Element, rootElement?: Element) => [boolean, boolean, boolean] // visible, enabled, active
 }
@@ -146,6 +151,12 @@ interface BaseConstraints {
   /** If false, prevents whitespace at the start and end of a paragraph, default is true */
   allowEdgeWhitespace?: boolean
 
+  /**
+   * If false, no new inline element can be created inside the element; one
+   * already in the value is left in place, default is true
+   */
+  allowInlines?: boolean
+
   /** Normalizer function, optional */
   normalizeNode?: (editor: Editor, nodeEntry: NodeEntry) => boolean | void
 }
@@ -156,7 +167,7 @@ interface BaseConstraints {
  * `never` so TypeScript rejects them at the plugin definition site — they
  * are only meaningful when the entry appears in a parent's `children` array.
  */
-export interface TopLevelConstraints extends BaseConstraints {
+interface TopLevelConstraints extends BaseConstraints {
   min?: never
   max?: never
 }
@@ -293,7 +304,7 @@ export interface Resource {
  *
  * @return React.CSSProperties | string
  */
-export type GetLeafStyle = () => React.CSSProperties | string
+type GetLeafStyle = () => React.CSSProperties | string
 
 /**
  * @type ConsumesFunction
@@ -325,6 +336,16 @@ export type ConsumeFunction = ({ editor, input }: { editor: Editor, input: Resou
  */
 export type Options<T extends Record<string, unknown> = Record<string, unknown>> = T
 
+export interface TBElementBlock {
+  id?: string
+  type?: string
+}
+
+export interface PluginCodec<TBlock extends TBElementBlock = TBElementBlock> {
+  toElement(block: TBlock): TextbitElement
+  fromElement(element: TextbitElement): TBlock
+}
+
 interface BaseDefinition {
   /**
    * Class of the plugin, inherited to default component. Must be one of
@@ -349,6 +370,8 @@ interface BaseDefinition {
    * Default component entries for elements
    */
   componentEntry?: ComponentEntry
+
+  codec?: PluginCodec
 }
 
 /**

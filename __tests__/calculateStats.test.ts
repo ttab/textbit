@@ -20,7 +20,7 @@ describe('calculateStats', () => {
     const stats = calculateStats(editor)
 
     expect(stats.full.words).toBe(2)
-    expect(stats.full.characters).toBe(12) // includes space and punctuation
+    expect(stats.full.characters).toBe(12)
   })
 
   it('handles unicode words', () => {

@@ -10,6 +10,7 @@ export function componentConstraints(entry: ComponentEntry | ChildComponentEntry
     allowSoftBreak,
     normalizeNode,
     allowEdgeWhitespace,
+    allowInlines,
     min,
     max
   } = constraints
@@ -20,6 +21,7 @@ export function componentConstraints(entry: ComponentEntry | ChildComponentEntry
     allowBreak: allowBreak ?? true,
     allowSoftBreak: allowSoftBreak ?? false,
     allowEdgeWhitespace: allowEdgeWhitespace ?? true,
+    allowInlines: allowInlines ?? true,
     normalizeNode: normalizeNode instanceof Function ? normalizeNode : undefined
   }
 }

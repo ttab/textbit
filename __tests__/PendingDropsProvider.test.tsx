@@ -63,7 +63,6 @@ describe('PendingDropsProvider', () => {
     expect(latest).toHaveLength(1)
     expect(latest[0].id).toBe(id2)
 
-    // Unknown id is a safe no-op.
     act(() => {
       editor.pendingDrops!.end('never-existed')
     })
@@ -84,8 +83,6 @@ describe('PendingDropsProvider', () => {
     })
     expect(latest[0].path).toEqual([1])
 
-    // Insert a new block at [0] — the PathRef should shift the drop to [2].
-    // Slate flushes `editor.onChange` in a microtask, so we await it.
     await act(async () => {
       Transforms.insertNodes(
         editor,
@@ -111,8 +108,6 @@ describe('PendingDropsProvider', () => {
     })
     expect(latest).toHaveLength(1)
 
-    // Remove the paragraph the ref points at. `PathRef.current` becomes null;
-    // the Provider filters it from the visible drops list.
     await act(async () => {
       Transforms.removeNodes(editor, { at: [1] })
       await Promise.resolve()

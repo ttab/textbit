@@ -6,14 +6,14 @@ import type { AdjacentBlockState } from '../../../contexts/AdjacentBlockContext'
 // ---------------------------------------------------------------------------
 
 /** First non-void child index, or -1 if all children are void */
-export function firstEditableChildIdx(editor: Editor, block: Element): number {
+function firstEditableChildIdx(editor: Editor, block: Element): number {
   return block.children.findIndex(
     (child) => !Element.isElement(child) || !editor.isVoid(child)
   )
 }
 
 /** Last non-void child index, or -1 if all children are void */
-export function lastEditableChildIdx(editor: Editor, block: Element): number {
+function lastEditableChildIdx(editor: Editor, block: Element): number {
   return block.children.reduce<number>(
     (found, child, i) => (!Element.isElement(child) || !editor.isVoid(child)) ? i : found,
     -1

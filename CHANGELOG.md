@@ -1,5 +1,70 @@
 # @ttab/textbit
 
+## 1.10.0
+
+### Minor Changes
+
+- Adds the `allowInlines` constraint to textbit. When it is `false`, no inline element can be
+  created in a component: the toolbar hides inline actions there, dropping a group that holds
+  nothing else, and their hotkeys do nothing. An inline already in the value keeps its tools.
+
+  Image and visual captions and bylines in textbit-plugins set `allowInlines: false`, so
+  neither can take a link any longer. Saving a caption that held one used to drop the linked
+  words. `deserializeText` and `serializeText` now keep them, and any bold or italic on them,
+  and drop only the link.
+
+- A leaf plugin now styles a leaf whose mark value is an object, not only `true`, so a mark can
+  carry attributes.
+
+  textbit-plugins adds the `Comment` leaf plugin: the `core/comment` mark, whose value is
+  `{ id, kind }`, rendered as a yellow highlight with no tools or popover. It is the mark the
+  text codec reads from and writes to `<comment id kind>`.
+
+- `Textbit.Root` follows a replaced `Y.XmlText` value, and a replaced awareness, in place
+  instead of ignoring it. The editor keeps its selection, clamped to the new content, starts
+  a fresh undo history on the new text, and moves its cursor and pending-drop broadcasts to
+  the new awareness. A host that remounted the root on a `key` to follow a replaced text no
+  longer needs to.
+
+  Turning `readOnly` on or off no longer remounts the editable: the remote cursor overlay stays
+  in place and only hides the cursors while read-only.
+
+  Passing `awareness` as `null` now makes the editor collaborative, with no awareness yet: the
+  cursor overlay renders from mount, and the cursor goes to the awareness once one arrives. An
+  awareness that is replaced or goes away has this editor's cursor cleared from it. Left out,
+  the editor is not collaborative, as before.
+
+- Adds an optional `codec` to a plugin definition, describing how the plugin's element converts to and from an external block format. Exported as `TBPluginCodec`, over `TBElementBlock` — the structural supertype a plugin package narrows to its own block type, which keeps textbit itself format-agnostic. Additive: existing plugin definitions are unaffected.
+
+### Patch Changes
+
+- An editor unmounted while a change is still waiting out its `debounce` now calls
+  `onChange` with that change as it unmounts, instead of from a timer that fires up to
+  `debounce` milliseconds after the editor is gone.
+
+- Editor warnings no longer carry document text. A block whose position cannot be measured is
+  named by its id and path, a cleared stale selection by the operation type, and a consumer's
+  unexpected paste or drop result by its type.
+
+  Importing textbit now sets slate's global `Scrubber`, so slate's own error messages keep a
+  node's `id`, `type` and `class` and replace every other string. A scrubber the app sets
+  after the import replaces it.
+
+- `Textbit.Root`'s props now reach the context after the editor has mounted. `readOnly`, `dir`, `lang`, `placeholder`, `placeholders`, `debounce`, `spellcheckDebounce`, `collaborative` and `verbose` were seeded into reducer state once at mount and a later change was ignored, so an editor rendered editable could never be turned read-only while it stayed on screen. They are derived from the props on every render instead.
+
+  `readOnly` reaches Slate, so turning it on now disables a mounted editor and takes down its remote-cursor overlay; turning it off restores both. A late `lang` or `spellcheckDebounce` still only affects the editor at creation time - those are applied to the Slate instance, not read from context per render.
+
+- Require y-protocols 1.0.6, the version the workspace already resolves.
+
+- The block menu beside the editor opens next to its button inside a dialog, instead of offset by the dialog's position.
+
+- A collaborative editor mounted with no awareness yet destroys its stand-in awareness, with its
+  `Y.Doc` and timer, once a real one arrives, instead of keeping it as long as the editor.
+
+- Spellcheck follows `readOnly` instead of being fixed at mount. An editor built read-only
+  spellchecks its text as soon as it turns writable, and a check still out when the editor
+  turns read-only is dropped.
+
 ## 1.9.0
 
 ### Minor Changes

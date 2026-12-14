@@ -7,8 +7,6 @@ describe('normalizeLineEndings', () => {
   })
 
   test('a CRLF pair yields exactly one newline, not two', () => {
-    // This is the whole point of the util: [\r\n]{2,} would see two breaks here
-    // and mistake a plain Windows line break for a blank line.
     const normalized = normalizeLineEndings('a\r\nb')
     expect(normalized).toBe('a\nb')
     expect(/\n{2,}/.test(normalized)).toBe(false)

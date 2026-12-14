@@ -16,7 +16,6 @@ function renderEditor(
   )
 }
 
-// Test plugin with a text-class child rendered through the default <div> wrapper
 const captionBlockPlugin: PluginDefinition = {
   class: 'block',
   name: 'test/caption-block',
@@ -34,9 +33,6 @@ const captionBlockPlugin: PluginDefinition = {
   }
 }
 
-// Test plugin whose text-class child opts into asOwnElement; the component is
-// responsible for spreading `attributes`, so we can assert on the resulting
-// DOM attributes directly.
 const ownCaptionBlockPlugin: PluginDefinition = {
   class: 'block',
   name: 'test/own-caption-block',

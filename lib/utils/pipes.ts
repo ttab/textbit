@@ -4,13 +4,13 @@ import { getSelectedNodeEntries } from './utils'
 import type { PluginDefinition, Resource, ElementDefinition, ConsumeFunction } from '../types'
 import { TextbitPlugin } from './textbit-plugin'
 
-export type PipeConsumer = {
+type PipeConsumer = {
   name: string
   produces?: string
   aggregate: boolean
 }
 
-export type PipeItem = {
+type PipeItem = {
   kind: string
   type: string
   source: string
@@ -22,7 +22,7 @@ export type PipeItem = {
 
 export type Pipe = Array<PipeItem>
 
-export type AggregatedPipeItem = {
+type AggregatedPipeItem = {
   consumer: Array<PipeConsumer> // All possible consumers for this pipe
   pipe: Array<PipeItem> // All data items
 }
@@ -331,7 +331,7 @@ async function executePipeItem(consume: ConsumeFunction, input: Resource | Resou
   ) {
     console.warn(
       `consume(): unexpected result for "${produces}"; discarding.`,
-      result
+      result?.type
     )
     finish()
     return

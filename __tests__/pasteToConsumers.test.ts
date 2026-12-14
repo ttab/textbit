@@ -49,12 +49,7 @@ afterEach(() => {
 })
 
 describe('pasteToConsumers', () => {
-  test('a throwing consume settles the promise and warns instead of rejecting', async () => {
-    // Regression test for ELELOG-902: the paste path had no catch, so a
-    // throwing consume left the promise unsettled - the paste was silently
-    // discarded and the caller's continuation never ran. The drop path
-    // (executePipeItem in pipes.ts) has always handled this; the two gestures
-    // must agree.
+  test('a throwing consume settles and warns instead of rejecting, as a drop does', async () => {
     const editor = makeEditor()
 
     const handle = pasteToConsumers(editor, consumers(() => Promise.reject(new Error('boom'))), input)
@@ -113,10 +108,6 @@ describe('pasteToConsumers', () => {
 })
 
 describe('withInsertText via a throwing consumer', () => {
-  // Driven through the real editor.insertText rather than by calling
-  // pasteToConsumers and repeating what withInsertText does with the answer.
-  // Repeating it would assert that the copy in this file works, and would keep
-  // passing if the fallback were taken out of withInsertText itself.
   const throwingPlugin = (message: string) => ([{
     class: 'text',
     name: 'test/throwing',
@@ -127,17 +118,10 @@ describe('withInsertText via a throwing consumer', () => {
   }] as unknown as PluginDefinition[])
 
   test('a typed character is still inserted when the consumer throws', async () => {
-    // withInsertText routes every typed character through pasteToConsumers,
-    // so a consumer that accepts single characters (LocalizedQuotationMarks
-    // takes ' " and -) sits on the typing path. Before ELELOG-902 a throwing
-    // consume left the promise unsettled, insertText never ran, and the
-    // keystroke was lost. It must fall back to the literal character.
     const editor = withInsertText(makeEditor(), throwingPlugin('consumer failed'))
 
     editor.insertText('"')
 
-    // The insert happens in the promise's continuation, so it lands a tick
-    // after the call rather than during it.
     await vi.waitFor(() => {
       expect(Node.string(editor)).toBe('"')
     })
@@ -145,9 +129,6 @@ describe('withInsertText via a throwing consumer', () => {
   })
 
   test('typing keeps working after a consumer has thrown', async () => {
-    // The unsettled promise took the keystroke with it and left nothing behind,
-    // so the character after it went in as normal and the loss read as a
-    // one-off. Typing through the failure is what an editor actually does.
     const editor = withInsertText(makeEditor(), throwingPlugin('consumer failed'))
 
     editor.insertText('"')

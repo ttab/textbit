@@ -20,19 +20,13 @@ export type SpellcheckLookupTable = Map<string, {
   errors: SpellingError[]
 }>
 
-export type SpellcheckFunction = {
-  (): void
-  force: () => void
-  cancel: () => void
-}
-
 export type TextbitEditor = BaseEditor & ReactEditor & HistoryEditor & {
   spellingLookupTable: Map<string, {
     lang: string
     text: string
     errors: SpellingError[]
   }>
-  spellcheck?: DebounceFunction<() => void>
+  spellcheck: DebounceFunction<() => void>
   onSpellcheckComplete: (cb: (lookupTable: SpellcheckLookupTable, updatedNodes: string[]) => void) => void
   lang: string
   isTextBlock: (value: unknown) => value is Element

@@ -41,6 +41,7 @@ interface TextbitRootYjsProps extends TextbitRootBaseProps {
   onChange?: (value: Descendant[]) => void
 }
 interface TextbitRootCollaborationProps extends TextbitRootYjsProps {
+  // Null while there is none; left out, the editor is not collaborative.
   awareness?: Awareness | null
   cursor?: {
     stateField?: string
@@ -81,7 +82,7 @@ export function TextbitRoot(props: TextbitRootProps) {
       <TextbitProvider
         verbose={!!verbose}
         readOnly={readOnly}
-        collaborative={!readOnly && isTextbitRootCollaborationProps(props)}
+        collaborative={isTextbitRootCollaborationProps(props)}
         debounce={debounce}
         spellcheckDebounce={spellcheckDebounce}
         placeholders={placeholders}
@@ -115,5 +116,5 @@ export function TextbitRoot(props: TextbitRootProps) {
 function isTextbitRootCollaborationProps(
   props: TextbitRootProps
 ): props is TextbitRootCollaborationProps {
-  return props.value instanceof Y.XmlText && 'awareness' in props && props.awareness != null
+  return props.value instanceof Y.XmlText && 'awareness' in props && props.awareness !== undefined
 }

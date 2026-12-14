@@ -18,10 +18,6 @@ function renderEditor(value: Descendant[], options?: { readOnly?: boolean }) {
   )
 }
 
-// A block plugin with a text-class child, mirroring the structure of a factbox
-// or an image with a caption. Needed because only Text/Bold/Italic/Underline are
-// registered by default, and an unregistered type renders through UnknownElement
-// which has no element to derive the draggable attribute from.
 const captionBlockPlugin: PluginDefinition = {
   class: 'block',
   name: 'test/caption-block',
@@ -63,19 +59,13 @@ const blockWithCaption: Descendant[] = [
   }
 ]
 
-/**
- * The Droppable wrapper is the parent of the slate element node. Both carry
- * data-id, hence the more specific query for the slate node itself.
- */
 function droppableWrapper(container: HTMLElement, id: string): HTMLElement | null {
   const element = container.querySelector(`[data-slate-node="element"][data-id="${id}"]`)
   return element?.parentElement ?? null
 }
 
 describe('Droppable draggable attribute', () => {
-  test('does not make block elements draggable when read only', () => {
-    // A draggable ancestor makes the browser start a native drag instead of
-    // marking text, and in read only mode nothing cancels that drag.
+  test('does not make block elements draggable when read only, so text can be marked', () => {
     const { container } = renderEditor(blockWithCaption, { readOnly: true })
 
     expect(droppableWrapper(container, 'caption-block')?.getAttribute('draggable')).toBe('false')

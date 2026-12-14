@@ -10,14 +10,6 @@ import { adjacentBlockContent } from './_fixtures'
 import type { AdjacentBlockState } from '../lib/contexts/AdjacentBlockContext'
 import type { BlockSelectionState } from '../lib/contexts/BlockSelectionContext'
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Build a minimal DataTransfer-like stub. `slateFragment`, if given, is
- * encoded the same way slate-react writes it to the clipboard.
- */
 function makeClipboard(opts: {
   slateFragment?: Descendant[]
   text?: string
@@ -59,10 +51,6 @@ function makeFragment(texts: Array<{ id: string; text: string; role?: string }>)
     children: [{ text }]
   })) as Descendant[]
 }
-
-// ---------------------------------------------------------------------------
-// Slate-fragment paste with block caret
-// ---------------------------------------------------------------------------
 
 describe('prepareBlockAwarePaste — slate-fragment with block caret', () => {
   test('direction=before inserts fragment before the target block', () => {
@@ -120,8 +108,6 @@ describe('prepareBlockAwarePaste — slate-fragment with block caret', () => {
 
     prepareBlockAwarePaste(editor, clipboard, adjacentBlock, null)
 
-    // The last inserted block sits at index [2 + 2 - 1] = 3; its text length is
-    // 'Second paragraph'.length = 16
     expect(editor.selection).toEqual({
       anchor: { path: [3, 0], offset: 16 },
       focus: { path: [3, 0], offset: 16 }
@@ -136,13 +122,9 @@ describe('prepareBlockAwarePaste — slate-fragment with block caret', () => {
     const result = prepareBlockAwarePaste(editor, clipboard, adjacentBlock, null)
 
     expect(result).toBe('unhandled')
-    expect(editor.children).toHaveLength(3) // unchanged
+    expect(editor.children).toHaveLength(3)
   })
 })
-
-// ---------------------------------------------------------------------------
-// Slate-fragment paste with block selection
-// ---------------------------------------------------------------------------
 
 describe('prepareBlockAwarePaste — slate-fragment with block selection', () => {
   test('single-block selection replaces that block with the fragment', () => {
@@ -189,10 +171,6 @@ describe('prepareBlockAwarePaste — slate-fragment with block selection', () =>
   })
 })
 
-// ---------------------------------------------------------------------------
-// Text / HTML paste — placeholder path
-// ---------------------------------------------------------------------------
-
 describe('prepareBlockAwarePaste — text/html placeholder path', () => {
   test('inserts an empty text placeholder at the target path when no slate fragment is present', () => {
     const editor = makeEditor()
@@ -203,7 +181,6 @@ describe('prepareBlockAwarePaste — text/html placeholder path', () => {
 
     expect(result).toBe('prepared')
     expect(editor.children).toHaveLength(4)
-    // The placeholder sits at index 1, pushing non-text-block to index 2
     expect(editor.children[1]).toMatchObject({
       type: 'core/text',
       class: 'text',
@@ -211,8 +188,6 @@ describe('prepareBlockAwarePaste — text/html placeholder path', () => {
     })
     expect(editor.children[2]).toMatchObject({ id: 'non-text-block' })
 
-    // Selection is placed inside the placeholder so the default paste flow
-    // can populate it via editor.insertData.
     expect(editor.selection).toEqual({
       anchor: { path: [1, 0], offset: 0 },
       focus: { path: [1, 0], offset: 0 }
@@ -236,10 +211,6 @@ describe('prepareBlockAwarePaste — text/html placeholder path', () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Passthrough cases
-// ---------------------------------------------------------------------------
-
 describe('prepareBlockAwarePaste — passthrough', () => {
   test('returns unhandled when neither adjacentBlock nor blockSelection is set', () => {
     const editor = makeEditor()
@@ -260,7 +231,6 @@ describe('prepareBlockAwarePaste — passthrough', () => {
 
     const result = prepareBlockAwarePaste(editor, badClipboard, adjacentBlock, null)
 
-    // With invalid fragment, fall back to the placeholder path
     expect(result).toBe('prepared')
     expect(editor.children).toHaveLength(4)
     expect(editor.children[1]).toMatchObject({ class: 'text', children: [{ text: '' }] })

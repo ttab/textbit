@@ -88,8 +88,6 @@ describe('withSelectionGuard', () => {
   })
 
   test('clears selection whose deeper segment is past its parent', () => {
-    // The exact failure mode captured from production: top-level resolves
-    // but a deeper segment exceeds its parent's children length.
     const editor = makeGuardedEditor(nestedChildren)
     const stale = {
       anchor: { path: [0, 2, 0], offset: 0 },

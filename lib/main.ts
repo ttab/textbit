@@ -21,7 +21,9 @@ export type {
   Action as TBAction,
   ConsumeFunction as TBConsumeFunction,
   ConsumesFunction as TBConsumesFunction,
-  Options as TBPluginOptions
+  Options as TBPluginOptions,
+  PluginCodec as TBPluginCodec,
+  TBElementBlock
 } from './types'
 
 export type { PluginRegistryAction as TBPluginRegistryAction } from './contexts/PluginRegistry/lib/types'
@@ -31,6 +33,8 @@ import './types'
 
 // Inject hard coded styles
 import './utils/injectStyles'
+
+import './utils/scrubSlateErrors'
 
 import { TextbitRoot } from './components/TextbitRoot'
 import { TextbitEditable } from './components/TextbitEditable/TextbitEditable'

@@ -20,6 +20,11 @@ Then install using your favorite package manager:
 npm install @ttab/textbit
 ```
 
+Importing `@ttab/textbit` sets slate's global `Scrubber`, which slate uses to print nodes
+into its error messages. Every string is replaced except `id`, `type` and `class`, so an
+error names the block without carrying document text into a log. A scrubber the app sets
+after the import replaces it.
+
 ## Development
 
 ```bash
@@ -94,14 +99,14 @@ The root component that provides context for the editor. All other Textbit compo
 
 | Name | Type | Default | Description |
 |------|------|---------|-------------|
-| `value` | `string \| Descendant[] \| Y.XmlText` | - | **Required.** Editor content. Can be a string, Slate Descendant array, or Yjs XmlText for collaboration. |
+| `value` | `string \| Descendant[] \| Y.XmlText` | - | **Required.** Editor content. Can be a string, Slate Descendant array, or Yjs XmlText for collaboration. A different `Y.XmlText` passed later is followed in place: the selection is kept, clamped to the new content, and the undo history starts afresh. Content the editor normalizes, such as a block without a type, is repaired in the new text when it connects, as at mount. A string or array is read once. |
 | `onChange` | `(value: string \| Descendant[]) => void` | - | Called when content changes. Will serve Descendant[] when used with Y.XmlText. |
-| `awareness` | `Awareness \| null` | - | Yjs awareness instance for collaborative cursors. Only valid when `value` is `Y.XmlText`. |
+| `awareness` | `Awareness \| null` | - | Yjs awareness instance for collaborative cursors. Only valid when `value` is `Y.XmlText`. Can be replaced by another instance or by `null`, and back. Passing it, even as `null`, makes the editor collaborative: `null` means no awareness yet, and the cursor layer follows the one that arrives. Left out, the editor is not collaborative. |
 | `cursor` | `CursorConfig` | - | Cursor configuration for collaboration. See [Collaborative Editing](#collaborative-editing). |
 | `plugins` | `TBPluginDefinition[]` | - | Array of plugin definitions. |
 | `placeholder` | `string` | `''` | Placeholder text when editor is empty. |
 | `placeholders` | `'none' \| 'single' \| 'multiple'` | `'none'` | Controls placeholder display mode. When using `multiple` text plugins displays their own placeholders per text object. |
-| `readOnly` | `boolean` | `false` | Makes editor read-only. |
+| `readOnly` | `boolean` | `false` | Makes editor read-only. A read-only editor runs no spellcheck and shows no remote cursors; turning writable spellchecks the text at once. |
 | `debounce` | `number` | `1250` | Debounce time for onChange in milliseconds. |
 | `spellcheckDebounce` | `number` | `1250` | Debounce time for spellcheck in milliseconds. |
 | `onSpellcheck` | `SpellcheckFunction` | - | Async function to handle spellchecking. |
@@ -1245,6 +1250,15 @@ const MyPlugin: TBPluginInitFunction = (options) => {
 }
 ```
 
+### Document codec
+
+A definition may carry a `codec` (`TBPluginCodec`: `toElement` and `fromElement`) converting its
+element to and from an external block format. Textbit never calls it and knows no format:
+`TBElementBlock` asks only for an optional `id` and `type`, and a plugin package narrows the
+codec's type parameter to its own block type. The methods use method shorthand, so a codec over a
+block with required keys still fits the wide `codec` slot; whoever collects the codecs casts them
+back to its block type.
+
 ### Component Props
 
 Plugin components receive these props:
@@ -1268,6 +1282,7 @@ Constraints control editing behavior within a component. They are set in the `co
 | `allowSoftBreak` | `boolean` | `true` | When `false`, prevents soft breaks (Shift+Enter) within a text element |
 | `allowExitBreak` | `boolean` | `true` | When `false`, prevents Enter at the last position from exiting the top-level block to create a new text block after it |
 | `allowEdgeWhitespace` | `boolean` | `true` | When `false`, prevents Space from adding a whitespace character at the first position. If one or more whitespace characters are left trailing at the last position or after, these will be removed on the following blur event |
+| `allowInlines` | `boolean` | `true` | When `false`, no inline element can be created in the component: inline actions are hidden from the toolbar (`Toolbar.Item` renders nothing, and a `Toolbar.Group` holding only such actions is dropped) and their hotkeys do nothing there. An inline already in the value keeps its tools, so it can be edited or removed. It is not unwrapped, because normalizing runs when a collaborative document is opened and would edit it for everyone who opens it |
 | `normalizeNode` | `(editor, nodeEntry) => boolean \| void` | — | Custom normalization function; return `true` to signal the normalization was handled |
 
 ### Child count constraints (`min` / `max`)
@@ -1621,6 +1636,8 @@ import type {
   TBAction,           // Action definition
   TBPluginOptions,    // Plugin options
   TBPluginRegistryAction, // Registry action
+  TBPluginCodec,      // Document codec
+  TBElementBlock,     // Minimal external block shape
   
   // Resource and component types
   TBResource,         // Resource definition

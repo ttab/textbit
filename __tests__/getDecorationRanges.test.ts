@@ -14,9 +14,6 @@ const emptySpellcheck: SpellcheckLookupTable = new Map()
 const emptyComponents: Map<string, PluginRegistryComponent> = new Map()
 
 function placeholderRangesForFirstChild(editor: Editor, placeholder: string) {
-  // Path [0, 0]: the first text leaf of the first block — the only path that
-  // can carry a 'single'-mode placeholder. The editor-empty boolean mirrors
-  // what TextbitEditable derives via useSlateSelector.
   const node = Node.get(editor, [0, 0])
   const editorIsEmpty = editor.children.every((c) => Node.string(c) === '')
   return getDecorationRanges(
@@ -47,10 +44,7 @@ describe("getDecorationRanges — 'single' placeholder", () => {
     expect(ranges[0].placeholder).toBe('Type here…')
   })
 
-  test('omits placeholder when a later block has content', () => {
-    // Reproduces the "newlines at start" bug: the first block is empty
-    // because the user pressed Enter at the very start, but a following
-    // block already contains text — the editor as a whole is not empty.
+  test('omits placeholder when the first block is empty but a later one has content', () => {
     const editor = makeEditor([
       {
         type: 'core/text',

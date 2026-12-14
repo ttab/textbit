@@ -14,7 +14,7 @@ function makeSharedType(): Y.XmlText {
 }
 
 describe('Textbit collaborative detection', () => {
-  test('a Yjs value with null awareness renders as a plain editor (no remote-cursor overlay, no throw)', () => {
+  test('a Yjs value with null awareness renders, without throwing or a remote cursor', () => {
     const sharedType = makeSharedType()
 
     const { container } = render(
@@ -23,7 +23,7 @@ describe('Textbit collaborative detection', () => {
       </TextbitRoot>
     )
 
-    expect(container.querySelector('.textbit-y-overlay')).toBeNull()
+    expect(container.querySelector('.textbit-y-selection, .textbit-y-caret')).toBeNull()
     expect(screen.getByText('This is title')).toBeInTheDocument()
   })
 })

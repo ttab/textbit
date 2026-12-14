@@ -20,8 +20,11 @@ export function LeafElement(props: RenderLeafProps) {
     return <></>
   }
 
+  // A mark's value is true, or the object a mark with attributes carries (core/comment).
   const pluginNames = Object.keys(leaf).reduce((previous, current) => {
-    return leaf[current] === true ? [...previous, current] : previous
+    const value: unknown = leaf[current]
+    const active = value === true || (typeof value === 'object' && value !== null)
+    return active ? [...previous, current] : previous
   }, [] as string[])
 
   let className = 'leaf'

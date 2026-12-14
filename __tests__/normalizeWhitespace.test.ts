@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { normalizeWhitespace } from '../lib/utils/normalizeWhitespace'
 
-// U+00A0 built from its char code so the test source stays ASCII.
 const NBSP = String.fromCharCode(0xa0)
 
 describe('normalizeWhitespace', () => {

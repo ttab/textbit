@@ -11,7 +11,7 @@ import { resolveTargetIndex, enterBlockFromStart, enterBlockFromEnd } from './bl
  * Set the real Slate selection to span all blocks in the block-selection range.
  * This gives us native browser text highlighting and native clipboard copy.
  */
-export function syncSlateSelection(editor: Editor, bs: BlockSelectionState): void {
+function syncSlateSelection(editor: Editor, bs: BlockSelectionState): void {
   const lo = Math.min(bs.anchorIndex, bs.focusIndex)
   const hi = Math.max(bs.anchorIndex, bs.focusIndex)
   Transforms.select(editor, {

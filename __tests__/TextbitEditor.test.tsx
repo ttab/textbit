@@ -8,13 +8,6 @@ import { TextbitEditor } from '../lib/main'
 import { basicEditorContent } from './_fixtures'
 
 describe('TextbitEditor', () => {
-  // // Mock structuredClone for the test environment
-  // beforeAll(() => {
-  //   global.structuredClone = vi.fn((val) => {
-  //     return JSON.parse(JSON.stringify(val)) as Element
-  //   })
-  // })
-
   test('renders the TextbitEditor component', () => {
     const { container } = render(
       <TextbitRoot value={basicEditorContent} onChange={() => { return }}>
@@ -40,16 +33,13 @@ describe('TextbitEditor', () => {
 
     const { result: { current: editor } } = renderHook(() => useSlateStatic(), { wrapper })
 
-    vi.spyOn(editor, 'onChange').mockImplementation(() => {
-      // Do nothing
-    })
+    vi.spyOn(editor, 'onChange').mockImplementation(() => { })
 
     TextbitEditor.insertNode(editor, basicEditorContent[0])
 
     expect(editor.children).toHaveLength(basicEditorContent.length + 1)
     expect(editor.children[0]?.id).not.toEqual(editor.children[basicEditorContent.length]?.id)
 
-    // Expect all children to have unique IDs
     const ids = Array.from(new Set(Object.values(editor.children).map((child) => child.id)))
     expect(ids).toHaveLength(basicEditorContent.length + 1)
   })

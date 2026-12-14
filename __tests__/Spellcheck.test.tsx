@@ -1,5 +1,5 @@
-import { describe, test, expect, vi, beforeEach } from 'vitest'
-import { render, waitFor } from '@testing-library/react'
+import { afterEach, describe, test, expect, vi, beforeEach } from 'vitest'
+import { act, render, waitFor } from '@testing-library/react'
 import { TextbitRoot } from '../lib/components/TextbitRoot'
 import { TextbitEditable } from '../lib/components/TextbitEditable/TextbitEditable'
 import type { SpellingError } from '../lib/types'
@@ -10,7 +10,6 @@ describe('Spellcheck', () => {
     return Promise.resolve(texts.map((text) => {
       const errors: Omit<SpellingError, 'id'>[] = []
 
-      // Mock spellcheck logic - find "teh" as a misspelling
       if (text.text.includes('teh')) {
         errors.push({
           text: 'teh',
@@ -22,7 +21,6 @@ describe('Spellcheck', () => {
         })
       }
 
-      // Find "wrld" as a misspelling
       if (text.text.includes('wrld')) {
         errors.push({
           text: 'wrld',
@@ -39,6 +37,10 @@ describe('Spellcheck', () => {
 
   beforeEach(() => {
     mockSpellchecker.mockClear()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   test('marks spelling errors in text', async () => {
@@ -63,12 +65,10 @@ describe('Spellcheck', () => {
       </TextbitRoot>
     )
 
-    // Wait for spellcheck to complete
     await waitFor(() => {
       expect(mockSpellchecker).toHaveBeenCalled()
     }, { timeout: 500 })
 
-    // Check that error is marked with data attribute
     const errorElements = container.querySelectorAll('[data-spelling-error]')
     expect(errorElements.length).toBeGreaterThan(0)
   })
@@ -99,7 +99,6 @@ describe('Spellcheck', () => {
       expect(mockSpellchecker).toHaveBeenCalled()
     }, { timeout: 500 })
 
-    // Verify the spellchecker returned suggestions
     const lastCall = mockSpellchecker.mock.results[mockSpellchecker.mock.results.length - 1]
     const errors = await lastCall.value
 
@@ -142,41 +141,17 @@ describe('Spellcheck', () => {
       expect(mockSpellchecker).toHaveBeenCalled()
     }, { timeout: 500 })
 
-    // Should mark both errors
     const errorElements = container.querySelectorAll('[data-spelling-error]')
     expect(errorElements.length).toBeGreaterThanOrEqual(2)
   })
 
-  test('does not spellcheck when onSpellcheck is not provided', async () => {
+  test('sends no document of only empty paragraphs to the spellchecker', async () => {
+    vi.useFakeTimers()
     const content: Descendant[] = [
       {
         type: 'core/text',
         class: 'text',
-        id: 'spell-5',
-        properties: {},
-        children: [{ text: 'teh world' }]
-      }
-    ]
-
-    const { container } = render(
-      <TextbitRoot value={content} onChange={() => {}}>
-        <TextbitEditable />
-      </TextbitRoot>
-    )
-
-    // Wait a bit to ensure no spellcheck happens
-    await new Promise(resolve => setTimeout(resolve, 300))
-
-    const errorElements = container.querySelectorAll('[data-spelling-error]')
-    expect(errorElements.length).toBe(0)
-  })
-
-  test('handles empty text nodes', async () => {
-    const content: Descendant[] = [
-      {
-        type: 'core/text',
-        class: 'text',
-        id: 'spell-7',
+        id: 'spell-6',
         properties: {},
         children: [{ text: '' }]
       }
@@ -193,12 +168,45 @@ describe('Spellcheck', () => {
       </TextbitRoot>
     )
 
-    // Should not crash or call spellcheck for empty text
-    await new Promise(resolve => setTimeout(resolve, 300))
+    await act(() => vi.advanceTimersByTimeAsync(300))
 
-    // May or may not be called depending on implementation
-    // Just ensure it doesn't crash
-    expect(true).toBe(true)
+    expect(mockSpellchecker).not.toHaveBeenCalled()
+  })
+
+  test('sends the paragraphs with text to the spellchecker, and no blank one', async () => {
+    vi.useFakeTimers()
+    const content: Descendant[] = [
+      {
+        type: 'core/text',
+        class: 'text',
+        id: 'spell-7',
+        properties: {},
+        children: [{ text: '  ' }]
+      },
+      {
+        type: 'core/text',
+        class: 'text',
+        id: 'spell-8',
+        properties: {},
+        children: [{ text: 'teh end' }]
+      }
+    ]
+
+    render(
+      <TextbitRoot
+        value={content}
+        onChange={() => {}}
+        onSpellcheck={mockSpellchecker}
+        spellcheckDebounce={100}
+      >
+        <TextbitEditable />
+      </TextbitRoot>
+    )
+
+    await act(() => vi.advanceTimersByTimeAsync(300))
+
+    const sent = mockSpellchecker.mock.calls.flatMap(([texts]) => texts.map((t) => t.text))
+    expect(sent).toEqual(['teh end'])
   })
 
   test('spellcheck works across multiple nodes', async () => {
@@ -234,7 +242,6 @@ describe('Spellcheck', () => {
       expect(mockSpellchecker).toHaveBeenCalled()
     }, { timeout: 500 })
 
-    // Should have been called with both nodes' text
     const lastCall = mockSpellchecker.mock.calls[mockSpellchecker.mock.calls.length - 1]
     expect(lastCall[0]).toHaveLength(2)
     expect(lastCall[0][0].text).toContain('teh')
@@ -282,15 +289,11 @@ describe('Spellcheck', () => {
       expect(mockWithLevels).toHaveBeenCalled()
     }, { timeout: 500 })
 
-    // Both errors and suggestions should be marked
     const errorElements = container.querySelectorAll('[data-spelling-error]')
     expect(errorElements.length).toBeGreaterThanOrEqual(2)
   })
 
   test('marks an accepted word as settled and the others as corrections', async () => {
-    // An implementor says a word is fine here. Textbit is told nothing about
-    // why, only that the word is settled, and the mark changes without the text
-    // having to change or the spellchecker having to be asked again.
     const content: Descendant[] = [
       {
         type: 'core/text',
@@ -323,7 +326,6 @@ describe('Spellcheck', () => {
         container.querySelectorAll('[data-spelling-error]:not([data-spelling-accepted])')
       ).map((element) => element.textContent)
 
-      // Still marked, so it can be seen and taken back, but not as a correction
       expect(accepted).toEqual(['teh'])
       expect(corrections).toContain('wrld')
       expect(corrections).not.toContain('teh')

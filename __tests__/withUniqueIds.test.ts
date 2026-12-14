@@ -92,7 +92,6 @@ describe('withUniqueIds — nested children', () => {
       } as Descendant
     ])
 
-    // Insert a block whose top id is unique, but whose child id collides.
     editor.apply({
       type: 'insert_node',
       path: [1],
@@ -173,7 +172,6 @@ describe('withUniqueIds — nested children', () => {
     expect(inserted.id).not.toBe('blk')
     expect(inserted.children[0].id).not.toBe('cap')
 
-    // Verify overall uniqueness across the whole editor
     const allIds = collectAllIds(editor.children)
     expect(new Set(allIds).size).toBe(allIds.length)
   })
@@ -189,7 +187,6 @@ describe('withUniqueIds — nested children', () => {
         class: 'block',
         id: 'has-id',
         children: [
-          // child without id
           {
             type: 'core/text',
             class: 'text',
@@ -235,7 +232,6 @@ describe('withUniqueIds — nested children', () => {
       id: string
       children: Array<{ id: string }>
     }
-    // One of the two 'twin' ids must have been rewritten so they no longer collide
     expect(inserted.id).not.toBe(inserted.children[0].id)
   })
 
@@ -261,7 +257,6 @@ describe('withUniqueIds — nested children', () => {
 
     editor.apply({ type: 'insert_node', path: [1], node: input })
 
-    // Caller's object should remain untouched
     expect((input as { id: string }).id).toBe('dup')
     expect(((input as { children: Array<{ id: string }> }).children[0]).id).toBe('dup')
   })
@@ -289,7 +284,6 @@ describe('withUniqueIds — split_node', () => {
         id: 'split-me',
         properties: {}
       },
-      // slate expects 'properties' to describe the new node; include minimally typed fields
     } as never)
 
     const nodes = editor.children as Array<{ id: string }>
@@ -297,10 +291,6 @@ describe('withUniqueIds — split_node', () => {
     expect(nodes[1].id).not.toBe('split-me')
   })
 })
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function collectAllIds(nodes: Descendant[]): string[] {
   const ids: string[] = []

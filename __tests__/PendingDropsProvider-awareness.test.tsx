@@ -78,7 +78,6 @@ describe('PendingDropsProvider — awareness broadcast (own → peers)', () => {
   })
 
   test('does not broadcast when the editor is not collaborative', async () => {
-    // No CursorEditor → no awareness → no broadcast attempt.
     const editor = withReact(createEditor())
     editor.children = seed()
     render(<Slate editor={editor} initialValue={editor.children}><PendingDropsProvider editor={editor}><span /></PendingDropsProvider></Slate>)
@@ -87,7 +86,6 @@ describe('PendingDropsProvider — awareness broadcast (own → peers)', () => {
       editor.pendingDrops!.start({ pathRef: Editor.pathRef(editor, [0]), kind: 'image' })
       await tickMicrotasks()
     })
-    // No throw is the acceptance criterion; nothing to inspect.
   })
 
   test('clears our field on Provider unmount so peers see us vanish', async () => {
@@ -108,9 +106,6 @@ describe('PendingDropsProvider — awareness broadcast (own → peers)', () => {
 
 describe('PendingDropsProvider — awareness subscribe (peers → local)', () => {
   test('renders a peer drop received via awareness change', async () => {
-    // Peer B's editor + Provider is under test. We fabricate a peer A wire
-    // message with a distinct clientID and inject it into B's awareness map
-    // to simulate a state that just arrived over the network.
     const bAwareness = new Awareness(new Y.Doc())
     const editorB = makeCollaborativeEditor(seed(), bAwareness)
 
@@ -121,8 +116,6 @@ describe('PendingDropsProvider — awareness subscribe (peers → local)', () =>
       </PendingDropsProvider></Slate>
     )
 
-    // Encode a RelativePosition for [1] using B's own sharedRoot — the same
-    // content lives in both peers' shared roots in a real session.
     const sharedRoot = (editorB as unknown as YjsEditor).sharedRoot
     const relPos = slatePointToRelativePosition(sharedRoot, editorB, Editor.start(editorB, [1]))
     const fakePeerId = bAwareness.clientID + 1
@@ -182,8 +175,6 @@ describe('PendingDropsProvider — awareness subscribe (peers → local)', () =>
     })
     expect(latest.filter((d) => d.source === 'peer')).toHaveLength(1)
 
-    // Peer disconnect: state removed. In production this happens automatically
-    // when their awareness expires (WebSocket drop, tab close).
     await act(async () => {
       bAwareness.states.delete(fakePeerId)
       bAwareness.emit('change', [
@@ -196,12 +187,7 @@ describe('PendingDropsProvider — awareness subscribe (peers → local)', () =>
     expect(latest.filter((d) => d.source === 'peer')).toHaveLength(0)
   })
 
-  test('ignores awareness changes that do not touch pendingDrops', async () => {
-    // Cursor movements broadcast via awareness every keystroke. The peer read
-    // must short-circuit when no peer's pendingDrops field changed, otherwise
-    // we re-decode positions on every cursor tick. Fires an awareness change
-    // with only cursor data updates and verifies the peer drop list doesn't
-    // churn.
+  test('ignores awareness changes that leave pendingDrops alone, like cursor moves', async () => {
     const bAwareness = new Awareness(new Y.Doc())
     const editorB = makeCollaborativeEditor(seed(), bAwareness)
 
@@ -209,7 +195,6 @@ describe('PendingDropsProvider — awareness subscribe (peers → local)', () =>
     function Counter() {
       const drops = usePendingDrops()
       renderCount += 1
-      // Reference `drops` so the linter doesn't optimise it away.
       void drops
       return null
     }
@@ -222,8 +207,6 @@ describe('PendingDropsProvider — awareness subscribe (peers → local)', () =>
 
     const rendersBefore = renderCount
 
-    // Peer moves their cursor — awareness fires 'change', but `pendingDrops`
-    // is untouched.
     const fakePeerId = bAwareness.clientID + 1
     await act(async () => {
       bAwareness.states.set(fakePeerId, {
@@ -237,8 +220,6 @@ describe('PendingDropsProvider — awareness subscribe (peers → local)', () =>
       await tickMicrotasks()
     })
 
-    // No cursor field means the peer's pendingDrops didn't change. The
-    // Provider must NOT setState → the consumer must NOT re-render.
     expect(renderCount).toBe(rendersBefore)
   })
 })

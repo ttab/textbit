@@ -18,9 +18,7 @@ describe('library externals', () => {
     }
   })
 
-  // Bundling these leaves a require() for an external in the ESM output, which
-  // throws as soon as Node imports the package.
-  it('keeps peer dependency subpaths out of the bundle', () => {
+  it('keeps peer dependency subpaths out of the bundle, or importing the esm build throws', () => {
     for (const id of ['react/jsx-runtime', 'react-dom/client', '@slate-yjs/core/dist']) {
       expect(isExternal(id), id).toBe(true)
     }

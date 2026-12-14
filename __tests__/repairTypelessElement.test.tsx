@@ -8,8 +8,6 @@ import { TextbitRoot } from '../lib/components/TextbitRoot'
 import { TextbitEditable } from '../lib/components/TextbitEditable/TextbitEditable'
 import type { PluginDefinition, ComponentProps } from '../lib/types'
 
-// Minimal plugin set: a core/text paragraph (the repair target) and a core/link
-// inline element (to prove inline children don't block the repair).
 const testTextPlugin: PluginDefinition = {
   class: 'text',
   name: 'core/text',
@@ -41,7 +39,6 @@ function makeEditor(
   }
   const { result: { current: editor } } = renderHook(() => useSlateStatic(), { wrapper: Wrapper })
   vi.spyOn(editor, 'onChange').mockImplementation(() => { })
-  // Slate's initial value is not always normalized in tests; force it.
   SlateEditor.normalize(editor, { force: true })
   return editor
 }
@@ -56,7 +53,6 @@ describe('withNormalizeNode — typeless top-level element repair', () => {
     expect(node.type).toBe('core/text')
     expect(node.class).toBe('text')
     expect(node.properties).toEqual({})
-    // id and text content are preserved
     expect(node.id).toBe('a')
     expect(node.children).toMatchObject([{ text: 'body paragraph' }])
   })
@@ -75,7 +71,6 @@ describe('withNormalizeNode — typeless top-level element repair', () => {
 
     const node = editor.children[0] as Element
     expect(node.type).toBe('core/text')
-    // the inline link survives
     expect(node.children.some((c) => (c as Element).type === 'core/link')).toBe(true)
   })
 
@@ -89,8 +84,6 @@ describe('withNormalizeNode — typeless top-level element repair', () => {
       } as unknown as Descendant
     ])
 
-    // The container holds a block-level (class 'text') child, so it must be left
-    // untouched rather than flattened into a paragraph.
     const node = editor.children[0] as Element
     expect(node.type).toBeUndefined()
   })
@@ -105,8 +98,6 @@ describe('withNormalizeNode — typeless top-level element repair', () => {
       } as unknown as Descendant
     ])
 
-    // A named-but-unregistered type is preserved — coercing it would destroy
-    // content whose plugin merely is not loaded.
     const node = editor.children[0] as Element
     expect(node.type).toBe('core/unregistered')
   })

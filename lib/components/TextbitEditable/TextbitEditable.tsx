@@ -19,6 +19,7 @@ import { type BlockSelectionState } from '../../contexts/BlockSelectionContext'
 import { BlockSelectionProvider } from '../../contexts/BlockSelectionProvider'
 import { handleOnKeyDown } from './handleOnKeyDown/handleOnKeyDown'
 import { trimWhitespace } from '../../utils/trimWhitespace'
+import { inlinesAllowed } from '../../utils/inlinesAllowed'
 import { prepareBlockAwarePaste } from '../../utils/blockAwarePaste'
 
 interface TextbitEditableProps {
@@ -168,8 +169,17 @@ export function TextbitEditable(props: TextbitEditableProps) {
   }, [editor, constraints, onBlur])
 
   const onKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+    const isInlineHotkey = actions.some((a) => a.plugin.class === 'inline' && a.isHotkey(event))
+    if (isInlineHotkey && !inlinesAllowed(editor, components)) {
+      // Swallowed rather than passed on, or the browser acts on a shortcut the user aimed here
+      event.preventDefault()
+      return
+    }
+
     handleOnKeyDown(editor, actions, event, adjacentBlock, setAdjacentBlock, blockSelection, setBlockSelection)
-  }, [editor, actions, adjacentBlock, setAdjacentBlock, blockSelection, setBlockSelection])
+  }, [
+    editor, actions, components, adjacentBlock, setAdjacentBlock, blockSelection, setBlockSelection
+  ])
 
   // A DOM selection with no Slate range, as one running out of the editor, would have
   // slate-react write a stale editor.selection. True makes it skip a copy; a cut is cancelled.

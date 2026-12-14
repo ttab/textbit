@@ -2,6 +2,7 @@ import js from '@eslint/js'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
+import { throwChecks } from '../../eslint.config.base.mjs'
 
 export default [
   { ignores: ['dist'] },
@@ -30,6 +31,12 @@ export default [
         'warn',
         { allowConstantExport: true },
       ],
+    },
+  },
+  {
+    files: ['__tests__/**'],
+    rules: {
+      'no-restricted-syntax': ['error', ...throwChecks],
     },
   },
 ]
